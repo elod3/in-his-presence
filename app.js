@@ -177,7 +177,7 @@ function prefs(k){const w=KN[k].w,l=people().filter(p=>KN[k].in(p)&&p[w]),st=p=>
 /* ---------- camere ---------- */
 function camere(){
  const all=people();
- return `<div class="hd"><div><h1>Camere</h1>${ro_?'<p>Cine în ce cameră stă.</p>':'<p>Trage omul în cameră. Sau atinge-l o dată, apoi atinge camera. Unde e cineva cerut de el, camera se luminează.</p>'}</div><div class="ac"><button class="b" data-a="crm">Copiază lista</button></div></div>
+ return `<div class="hd"><div><h1>Camere</h1>${ro_?'<p>Cine în ce cameră stă.</p>':'<p>Trage omul în cameră. Sau atinge-l o dată, apoi atinge camera. Unde e cineva cerut de el, camera se luminează.</p>'}</div><div class="ac"><button class="b" data-a="foi" data-v="r">PDF sau JPG</button><button class="b" data-a="crm">Copiază lista</button></div></div>
  <div class="dorm">${Object.keys(DM).map(d=>{const r=RM.filter(x=>x.startsWith(d)),n=all.filter(p=>p.r?.startsWith(d)).length,t=r.reduce((s,x)=>s+cap(x),0);return `<button data-a="dorm" data-v="${d}" aria-pressed="${S.dorm==d}">${DM[d]}<small>${n} din ${t} paturi</small><span class="bar"><i style="width:${n/t*100}%"></i></span></button>`}).join('')}</div>
  <div class="bo ${ro_?'':'ed'}">${ro_?'':tray('r')}<div class="gd">${RM.filter(r=>r.startsWith(S.dorm)).map(r=>{const l=inR(r),h=holds(r),d=R.get(r)||{},f=free(r),o=l.length>cap(r),m=mates(l,'r');
   return `<article class="cd ${m?'mt':''} ${sel&&!f&&P.get(sel)?.r!=r?'fu':''}" data-key="c-${r}" data-drop="${r}"><header><b class="big">${r.slice(4)}</b><span class="${o?'warn':m?'or':''}">${m?esc(m):o?`${l.length} oameni la ${cap(r)} paturi`:d.blk?'rezervată':f?`${f} ${f==1?'liber':'libere'} din ${cap(r)}`:'plină'}</span></header>${d.note&&!ro_?`<p class="s">${esc(d.note)}</p>`:''}
@@ -188,7 +188,7 @@ function camere(){
 /* ---------- grupe ---------- */
 function grupe(){
  const gs=arr(G).sort((a,b)=>a.o-b.o),sm=matchMedia('(max-width:600px)').matches;
- return `<div class="hd"><div><h1>Grupe mici</h1>${ro_?'<p>Cine în ce grupă e.</p>':`<p>Trage omul în grupă. Sau atinge-l o dată, apoi atinge grupa. Încap cel mult ${MAXG}, cu tot cu mentor.</p>`}</div><div class="ac"><button class="b" data-a="gnew">Grupă nouă</button><button class="b" data-a="cgr">Copiază tot</button></div></div>
+ return `<div class="hd"><div><h1>Grupe mici</h1>${ro_?'<p>Cine în ce grupă e.</p>':`<p>Trage omul în grupă. Sau atinge-l o dată, apoi atinge grupa. Încap cel mult ${MAXG}, cu tot cu mentor.</p>`}</div><div class="ac"><button class="b" data-a="gnew">Grupă nouă</button><button class="b" data-a="foi" data-v="g">PDF sau JPG</button><button class="b" data-a="cgr">Copiază tot</button></div></div>
  <div class="bo ${ro_?'':'ed'}">${ro_?'':tray('g')}<div class="gd">${gs.map(g=>{const l=inG(g.id),y=l.filter(p=>!p.lead),n=l.length,m=mates(l,'g'),op=!sm||isO('gr'+g.id),lead=l.some(p=>p.lead),cl=`class="cd ${m?'mt':''} ${sel&&n>=MAXG&&P.get(sel)?.g!=g.id?'fu':''}" data-key="g-${esc(g.id)}" data-drop="${esc(g.id)}"`,hd=`<h3>${esc(g.n)}</h3><span class="${n>MAXG?'warn':m?'or':''}">${m?esc(m):n+' din '+MAXG}</span>`;
   if(!op)return `<article ${cl}><button class="gx" data-a="x" data-v="gr${esc(g.id)}" aria-expanded="false"><header>${hd}${AR}</header><span class="s">${l.map(p=>(p.lead?'Mentor ':'')+esc(p.p.split(' ')[0])).join(', ')||'nimeni încă'}</span></button></article>`;
   return `<article ${cl}><header ${sm?`data-a="x" data-v="gr${esc(g.id)}"`:''}>${hd}</header>${y.length?`<p class="s">${avg(y)!=null?`media ${ro(avg(y))} ani, `:''}${y.filter(p=>p.s=='F').length} fete, ${y.filter(p=>p.s=='M').length} băieți${g.loc?'<br>'+esc(g.loc):''}</p>`:g.loc?`<p class="s">${esc(g.loc)}</p>`:''}
@@ -327,6 +327,48 @@ const giftT=()=>{const l=people().filter(gift),b=(t,s)=>{const x=l.filter(p=>p.s
 function sumT(){const a=arr(P),c=a.filter(full),b=a.filter(bedP),x=a.filter(p=>!bedP(p)&&p.ny===true).length,u=a.filter(p=>p.pk=='C'&&p.ny==null).length;
  return `In His Presence, 30 decembrie – 3 ianuarie, Liceul Integritas\n\nSuntem ${a.length} înscriși până acum.\n${c.length} vin la tot congresul și ${a.length-c.length} doar de Sabat.\n${b.length} dorm în cămin, ${b.filter(p=>p.s=='F').length} fete și ${b.filter(p=>p.s=='M').length} băieți.\nVârsta medie e ${ro(avg(a))} ani, iar la cei din tot congresul ${ro(avg(c))}.\nLa cina de revelion mâncăm ${b.length+x}: ${b.length} cu masa în pachet și ${x} în plus.${u?` Încă ${u} au de confirmat.`:''}\n${a.filter(p=>p.nou===true).length} vin prima dată la RiseUp.\n\nEchipa care nu s-a înscris în formular nu e numărată aici.`}
 
+/* ---------- foi de printat: PDF alb pentru imprimantă, JPG închis pentru telefon ---------- */
+let foi=null;
+const LOGO=()=>new Path2D(document.querySelector('#logo path').getAttribute('d'));
+function fit(c,t,w){if(c.measureText(t).width<=w)return t;while(t.length>2&&c.measureText(t+'…').width>w)t=t.slice(0,-1);return t.trimEnd()+'…'}
+const dorms=v=>v=='tot'?Object.keys(DM):[v];
+/* o secțiune are titlu și cartonașe; un cartonaș are titlu, câte locuri sunt ocupate și rânduri */
+function sect(k,v){if(k=='r')return dorms(v).map(d=>({t:DM[d],s:`${people().filter(p=>p.r?.startsWith(d)).length} oameni`,cards:RM.filter(r=>r.startsWith(d)).map(r=>{const l=inR(r),h=holds(r);return{t:'Camera '+r.slice(4),s:`${l.length} din ${cap(r)}`,rows:[...l.map(p=>[p.n,1]),...h.map(n=>[n+', loc ținut',0]),...Array.from({length:free(r)},()=>['',0])]}})}));
+ const g=arr(G).sort((a,b)=>a.o-b.o).filter(g=>v=='tot'||g.id==v);
+ return[{t:v=='tot'?'Grupe mici':g[0]?.n||'',s:v=='tot'?`${people().filter(p=>G.has(p.g)).length} oameni`:g[0]?.loc||'',cards:g.map(g=>{const l=inG(g.id);return{t:v=='tot'?g.n:'Cine e în grupă',s:nr(l.length,'om','oameni'),rows:[...(v=='tot'&&g.loc?[[g.loc,0]]:[]),...(l.some(p=>p.lead)?[]:[['Mentor:',0]]),...l.map(p=>[(p.lead?'Mentor: ':'')+p.n,p.lead?2:1])]}})}]}
+/* desenează pe foi A4 (pdf) sau pe o singură imagine lungă (jpg) */
+function paint(k,v,pdf){const W=1654,H=2339,M=96,GX=pdf&&k=='r'?70:36,GY=pdf&&k=='g'?26:34,one=k=='g'&&v!='tot',big=pdf&&k=='r',cols=one?1:big?2:3,z=one?1.7:big?1.6:1,cw=(W-2*M-(cols-1)*GX)/cols,rh=(pdf&&k=='g'&&!one?41:48)*z,hh=(pdf&&!one?58:64)*z,ink=pdf?'#0a0f18':'#fff',mu=pdf?'#5b6875':'#a7b3be',ln=pdf?'#c9d1d8':'#8fb7c040',or=pdf?'#d9560a':'#ff751f';
+ const S=sect(k,v),ch=c=>hh+Math.max(1,c.rows.length)*rh+16*z,pages=[];let pg=null,y=0;
+ const neu=()=>{pg={ops:[],h:H};pages.push(pg);y=M};
+ const head=s=>{const a=y;pg.ops.push(c=>{c.fillStyle=ink;c.font='600 62px Poppins';c.textBaseline='alphabetic';c.textAlign='left';c.fillText(fit(c,s.t,W-2*M-330),M,a+66);c.font='400 27px Poppins';c.fillStyle=mu;c.fillText(fit(c,['In His Presence',s.s].filter(Boolean).join('  ·  '),W-2*M-330),M,a+112);c.save();c.translate(W-M-222,a+8);c.fillStyle=ink;c.fill(LOGO(),'evenodd');c.restore();c.fillStyle=or;c.fillRect(M,a+140,90,7)});y+=182};
+ S.forEach((s,i)=>{if(!pg||pdf)neu();else y+=50;head(s);
+  for(let j=0;j<s.cards.length;j+=cols){const r=s.cards.slice(j,j+cols),h=Math.max(...r.map(ch));if(pdf&&y+h>H-M){neu();head(s)}const a=y;
+   r.forEach((c0,q)=>{const x=M+q*(cw+GX);pg.ops.push(c=>{if(!pdf){c.fillStyle='#0f1d2c';c.beginPath();c.roundRect(x-16,a-6,cw+32,h,16);c.fill()}
+     c.textBaseline='alphabetic';c.fillStyle=mu;c.font=`400 ${23*z}px Poppins`;c.textAlign='right';const sw=c.measureText(c0.s).width;c.fillText(fit(c,c0.s,cw*.6),x+cw,a+44*z);c.textAlign='left';c.fillStyle=ink;c.font=`600 ${33*z}px Poppins`;c.fillText(fit(c,c0.t,cw-Math.min(sw,cw*.6)-14),x,a+44*z);
+     c.fillStyle=ink;c.fillRect(x,a+hh-4,cw,2);
+     (c0.rows.length?c0.rows:[['',0]]).forEach(([t,b],n)=>{const b0=a+hh+(n+1)*rh;c.font=`${b?500:400} ${26*z}px Poppins`;c.fillStyle=b==2?or:b?ink:mu;for(let s=26*z;c.measureText(t).width>cw&&s>19*z;)c.font=`${b?500:400} ${s-=z}px Poppins`;c.fillText(fit(c,t,cw),x,b0-(rh*.29));c.fillStyle=ln;c.fillRect(x,b0,cw,1.5)})})});y+=h+GY}});
+ if(!pdf)pg.h=y+M-GY;const day=new Date().toLocaleString('ro-RO',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+ return pages.map((p,i)=>{const e=document.createElement('canvas'),q=Math.min(1,16000/p.h);e.width=Math.round(W*q);e.height=Math.round(p.h*q);const c=e.getContext('2d');c.scale(q,q);if(pdf)c.fillStyle='#fff';else{const g=c.createLinearGradient(0,0,0,p.h);g.addColorStop(0,'#04070d');g.addColorStop(1,'#0c1e2d');c.fillStyle=g}c.fillRect(0,0,W,p.h);p.ops.forEach(f=>f(c));c.fillStyle=mu;c.font='400 21px Poppins';c.textAlign='left';c.fillText(`Lista de la ${day}.${pdf?'':' Doar pentru echipă.'}`,M,p.h-44);if(pages.length>1){c.textAlign='right';c.fillText(`${i+1} din ${pages.length}`,W-M,p.h-44)}return e})}
+const jpg=(c,q)=>new Promise((f,r)=>c.toBlob(b=>b?f(b):r(new Error('gol')),'image/jpeg',q));
+/* PDF simplu: fiecare foaie A4 e o imagine clară */
+async function toPdf(L){const E=new TextEncoder(),out=[],off=[];let n=0;const put=x=>{const b=typeof x=='string'?E.encode(x):x;out.push(b);n+=b.length},ob=(i,...x)=>{off[i]=n;put(i+' 0 obj\n');x.forEach(put);put('\nendobj\n')};
+ put('%PDF-1.4\n');ob(1,'<</Type/Catalog/Pages 2 0 R>>');ob(2,`<</Type/Pages/Count ${L.length}/Kids[${L.map((_,i)=>3+i*3+' 0 R').join(' ')}]>>`);
+ for(let i=0;i<L.length;i++){const a=3+i*3,b=new Uint8Array(await(await jpg(L[i],.93)).arrayBuffer()),s='q 595.28 0 0 841.89 0 0 cm /I Do Q';
+  ob(a,`<</Type/Page/Parent 2 0 R/MediaBox[0 0 595.28 841.89]/Resources<</XObject<</I ${a+2} 0 R>>>>/Contents ${a+1} 0 R>>`);ob(a+1,`<</Length ${s.length}>>stream\n${s}\nendstream`);ob(a+2,`<</Type/XObject/Subtype/Image/Width ${L[i].width}/Height ${L[i].height}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${b.length}>>stream\n`,b,'\nendstream')}
+ const x=n,t=3+L.length*3;put(`xref\n0 ${t}\n0000000000 65535 f \n`+off.slice(1).map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('')+`trailer<</Size ${t}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF`);return new Blob(out,{type:'application/pdf'})}
+const foiO=k=>k=='r'?[['tot','Toate căminele'],...Object.entries(DM)]:[['tot','Toate grupele'],...arr(G).sort((a,b)=>a.o-b.o).map(g=>[g.id,g.n])];
+function openF(k){const v=k=='r'?S.dorm:'tot';foi={k,v};fsave=null;
+ $('fmb').innerHTML=`<div class="dh"><h2>${k=='r'?'Lista camerelor':'Lista grupelor'}</h2><button class="cl" data-a="close" aria-label="Închide">${XX}</button></div><label class="fd">Ce descarci<select id="fv">${foiO(k).map(o=>`<option value="${esc(o[0])}" ${o[0]==v?'selected':''}>${esc(o[1])}</option>`).join('')}</select></label><div class="ac" id="fb" style="margin:14px 0"></div><div id="fp" class="fpv" aria-live="polite"><p class="s">Pregătesc lista.</p></div>`;$('fm').showModal();makeF()}
+async function makeF(){const f=foi;f.v=$('fv').value;f.pdf=f.jpg=null;$('fb').innerHTML='<button class="b o" disabled>PDF pentru printat</button><button class="b" disabled>JPG pentru telefon</button>';
+ try{await Promise.all([400,500,600].map(w=>document.fonts.load(w+' 30px Poppins','Camera ăâîșț őá')))}catch{}
+ try{const v=f.v,j=await jpg(paint(f.k,v,false)[0],.92),p=await toPdf(paint(f.k,v,true));if(foi!=f||f.v!=v||!$('fp'))return;f.jpg=j;f.pdf=p;if(f.u)URL.revokeObjectURL(f.u);f.u=URL.createObjectURL(j);
+  $('fp').innerHTML=`<p class="s">Așa arată JPG-ul. PDF-ul are aceleași nume, pe fond alb, ca să nu consume cerneală.</p><img alt="Previzualizarea listei">`;$('fp').querySelector('img').src=f.u;
+  $('fb').innerHTML='<button class="b o" data-a="fsv" data-v="pdf">PDF pentru printat</button><button class="b" data-a="fsv" data-v="jpg">JPG pentru telefon</button>';
+ }catch{if($('fp'))$('fp').innerHTML='<p class="or">Lista nu a putut fi pregătită. Închide fereastra și încearcă din nou.</p>'}}
+function saveF(x){const f=foi,b=f?.[x];if(!b)return;const n=(f.k=='r'?'Camere ':'Grupe mici ')+(foiO(f.k).find(o=>o[0]==f.v)?.[1]||''),a=document.createElement('a');
+ a.href=URL.createObjectURL(b);a.download=norm(n).replace(/[^a-z0-9]+/g,' ').trim().replace(/^./,c=>c.toUpperCase())+'.'+x;document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(a.href),60000);
+ toast(x=='pdf'?'PDF-ul e descărcat. Deschide-l și printează-l.':'Imaginea e descărcată.')}
+
 /* ---------- acțiuni ---------- */
 const V={acasa,program,oameni,camere,grupe,echipa};
 function draw(){
@@ -338,7 +380,7 @@ function go(t,anim=true){const ch=S.tab!=t;S.tab=t;drop();keep();draw();if(TAB.g
 const see=k=>requestAnimationFrame(()=>document.querySelector(`[data-key="${CSS.escape(k)}"]`)?.scrollIntoView({block:'center',behavior:'smooth'}));
 const openX=k=>{if(!isO(k))S.open.push(k)};
 const A={
- csum:()=>copy(sumT(),'Am copiat rezumatul'),cgift:()=>copy(giftT(),'Am copiat numele pentru cadouri'),
+ foi:v=>openF(v),fsv:v=>saveF(v),csum:()=>copy(sumT(),'Am copiat rezumatul'),cgift:()=>copy(giftT(),'Am copiat numele pentru cadouri'),
  tab:v=>go(v),x(v){S.open=isO(v)?S.open.filter(k=>k!=v):[...S.open,v];keep();draw();if(v=='ages'&&isO(v)&&event?.target.closest('.fig'))see('x-ages')},
  day(v){S.day=+v;keep();draw()},pk(v){S.pk=S.pk==v?'':v;keep();draw()},f(v){S.f=S.f.includes(v)?S.f.filter(k=>k!=v):[...S.f,v];keep();draw()},fo(){S.fo=!S.fo;keep();draw()},clr(){S.f=[];S.pk='';S.q='';keep();draw()},
  only(v){Object.assign(S,{f:[v],pk:'',q:'',fo:true});go('oameni')},
@@ -374,6 +416,7 @@ document.addEventListener('click',e=>{if(Date.now()-ate<350)return;const b=e.tar
  if(b&&ro_&&!RO.test(b.dataset.a))return;if(b)return A[b.dataset.a]?.(b.dataset.v,b);if(e.target.nodeName=='DIALOG'){const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close()}});
 document.addEventListener('input',e=>{const i=e.target.id;if(i=='q'){S.q=e.target.value;draw()}if(i=='tq'){S.tq=e.target.value;draw()}if(i=='sq')search();if(i=='pq')pickL();if(i=='it')impL()});
 document.addEventListener('change',e=>{const t=e.target,i=t.id;if(i=='so'){S.so=t.value;keep();draw()}
+ if(i=='fv')makeF();
  if(i=='s-r')t.value?toR(cur,t.value):setR(cur,'');if(i=='s-g')setG(cur,t.value);
  if(i=='s-n'){const p=P.get(t.dataset.pid);if(p&&t.value!=(p.note||''))save('people/'+p.id,{note:t.value},`${p.n}: notiță`)}if(t.dataset.i&&imp[t.dataset.i])imp[t.dataset.i].d.s=t.value});
 document.addEventListener('submit',e=>{e.preventDefault();if(e.target.id!='ff'||!fsave)return;const f=fsave,v=Object.fromEntries(f.fields.map(x=>[x.k,$('f-'+x.k).value.trim()]));if(f.onSave(v)!==false)$('fm').close()});
