@@ -1,6 +1,7 @@
 /* In His Presence: baza live a echipei. Un singur Durable Object ține datele și le trimite tuturor prin WebSocket.
    Cheia din link decide rolul. Cine are cheia de citire primește doar proiecția: fără telefoane, vârste, emailuri, notițe. */
 import { DurableObject } from 'cloudflare:workers';
+import { intake } from './form.js';
 const COLS = ['people', 'rooms', 'groups', 'program', 'team', 'tasks', 'log'];
 const EDIT = [...COLS], ID = /^[\w.-]{1,120}$/, LOGS = 300;
 const enc = new TextEncoder();
@@ -16,7 +17,8 @@ export default {
     const p = new URL(req.url).pathname;
     if (p == '/ws' || p == '/import') return env.TEAM.get(env.TEAM.idFromName('ihp'), { locationHint: 'eeur' }).fetch(req);
     return new Response('In His Presence', { status: p == '/' ? 200 : 404 });
-  }
+  },
+  scheduled(ev, env) { return env.TEAM.get(env.TEAM.idFromName('ihp'), { locationHint: 'eeur' }).pull(); }
 };
 
 export class Team extends DurableObject {
@@ -41,7 +43,45 @@ export class Team extends DurableObject {
   }
   snap(role) {
     if (role == 'view') return { program: this.all('program'), pub: [{ ...this.pub(), id: 'tot' }] };
-    return Object.fromEntries(EDIT.map(c => [c, this.all(c)]));
+    return Object.fromEntries([...EDIT, 'form'].map(c => [c, this.all(c)]));
+  }
+
+  /* scrie [cale, document sau null] și anunță pe toată lumea, fiecare cu ce are voie să vadă */
+  commit(list) {
+    const cols = new Set(list.map(([p]) => p.split('/')[0]));
+    const vis = [...cols].some(c => !['program', 'log', 'form'].includes(c));
+    const before = vis ? JSON.stringify(this.pub()) : '';
+    const say = (path, data) => JSON.stringify({ t: 'ch', path, data }), ed = [], vw = [];
+    this.ctx.storage.transactionSync(() => {
+      for (const [path, doc] of list) {
+        const [c, id] = path.split('/');
+        if (doc) this.put(c, id, doc); else this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id);
+        ed.push(say(path, doc)); if (c == 'program') vw.push(say(path, doc));
+      }
+      if (cols.has('log')) for (const e of this.all('log').sort((a, b) => b.ts - a.ts).slice(LOGS)) {
+        this.sql.exec("DELETE FROM docs WHERE col='log' AND id=?", e.id); ed.push(say('log/' + e.id, null));
+      }
+    });
+    if (vis) { const now = this.pub(); if (JSON.stringify(now) != before) vw.push(say('pub/tot', now)); }
+    for (const s of this.ctx.getWebSockets()) {
+      const r = s.deserializeAttachment()?.role;
+      try { (r == 'edit' ? ed : r == 'view' ? vw : []).forEach(e => s.send(e)); } catch {}
+    }
+  }
+
+  /* o dată pe minut: înscrierile noi din formular. FORM_CSV e secret, nu stă în repo. */
+  async pull() {
+    if (!this.env.FORM_CSV) return;
+    let csv = '', why = '';
+    try {
+      const r = await fetch(this.env.FORM_CSV, { signal: AbortSignal.timeout(20000) });
+      if (r.ok && /csv/.test(r.headers.get('content-type') || '')) csv = await r.text(); else why = 'raspuns ' + r.status;
+    } catch (e) { why = e.name; }
+    const people = this.all('people'), st = this.one('form', 'state') || {};   // de aici până la commit nu mai e niciun await
+    if (!people.length) return;
+    let res; if (csv) try { res = intake(csv, people, st.last); } catch (e) { why = e.message; }
+    if (!res) { console.log('formular:', why); return this.commit([['form/state', { ...st, bad: (st.bad || 0) + 1 }]]); }
+    if (res.out.length || st.bad || st.last != res.last) this.commit([...res.out, ['form/state', { last: res.last, bad: 0 }]]);
   }
 
   async fetch(req) {
@@ -75,29 +115,14 @@ export class Team extends DurableObject {
     const [c, id, x] = String(m.path).split('/'), d = m.data;
     if (x !== undefined || !COLS.includes(c) || !ID.test(id || '')) return no('invalid_argument');
     if (m.how != 'delete' && (!d || typeof d != 'object' || Array.isArray(d))) return no('invalid_argument');
-    const before = c == 'program' || c == 'log' ? '' : JSON.stringify(this.pub()), gone = [];
     let doc = null;
-    if (m.how == 'delete') this.sql.exec('DELETE FROM docs WHERE col=? AND id=?', c, id);
-    else {
+    if (m.how != 'delete') {
       const old = this.one(c, id);
       if (m.how == 'update' && !old) return no('not_found');
       const { id: _, ...rest } = d;
       doc = m.how == 'update' ? { ...old, ...rest } : rest;
-      this.put(c, id, doc);
-      if (c == 'log') {
-        const l = this.all('log').sort((a, b) => b.ts - a.ts).slice(LOGS);
-        for (const e of l) { this.sql.exec("DELETE FROM docs WHERE col='log' AND id=?", e.id); gone.push(e.id); }
-      }
     }
-    const say = (path, data) => JSON.stringify({ t: 'ch', path, data });
-    const ed = [say(c + '/' + id, doc), ...gone.map(i => say('log/' + i, null))];
-    let vw = null;
-    if (c == 'program') vw = ed[0];
-    else if (c != 'log') { const now = this.pub(); if (JSON.stringify(now) != before) vw = say('pub/tot', now); }
-    for (const s of this.ctx.getWebSockets()) {
-      const r = s.deserializeAttachment()?.role;
-      try { if (r == 'edit') ed.forEach(e => s.send(e)); else if (r == 'view' && vw) s.send(vw); } catch {}
-    }
+    this.commit([[c + '/' + id, doc]]);
     no(undefined);
   }
   webSocketClose(ws) { try { ws.close(); } catch {} }

@@ -25,7 +25,7 @@ const MAXG=9;
 
 /* ---------- stare ---------- */
 let db=null,ro_=false,loaded=false,sel=null,cur=null,undoF=null,fsave=null,picked=null,hi=0;
-const P=new Map(),R=new Map(),G=new Map(),PR=new Map(),T=new Map(),K=new Map(),FL=new Map();let LG=[];
+const P=new Map(),R=new Map(),G=new Map(),PR=new Map(),T=new Map(),K=new Map(),FL=new Map();let LG=[],FS={};
 let S={tab:'acasa',day:0,pk:'',f:[],fo:false,q:'',so:'p',dorm:'C1F',tg:'F',tq:'',seg:'dep',tf:'rest',open:[]};
 try{Object.assign(S,JSON.parse(localStorage.ihp||'{}'),{q:'',tq:''})}catch{}
 const keep=()=>{try{localStorage.ihp=JSON.stringify(S)}catch{}};
@@ -115,7 +115,7 @@ function acasa(){
  <button data-a="only" data-v="full"><b class="big">${cg.length}</b><span>vin la tot congresul</span></button>
  <button data-a="tab" data-v="camere"><b class="big">${all.filter(p=>p.r).length}</b><span>au pat în cămin</span></button>
  <button data-a="x" data-v="ages"><b class="big">${ro(avg(all))}</b><span>ani, vârsta medie</span></button></div>
- <div class="sy" data-key="sy"><p>Cei înscriși între timp se adaugă din Oameni, cu „Adaugă din formular”.</p>${[['nor','fără cameră'],['nog','fără grupă']].map(([k,t])=>{const n=all.filter(FI[k][1]).length;return n?`<button class="b" data-a="only" data-v="${k}">${nr(n,'om','oameni')} ${t}</button>`:''}).join('')}<button class="b" data-a="csum">Copiază rezumatul</button><button class="b" data-a="cgift">Copiază lista de cadouri</button></div>
+ <div class="sy" data-key="sy"><p>${FS.bad>4?'<span class="or">Nu mai ajung la tabelul formularului. Până revine, adaugă-i din Oameni, cu „Adaugă din formular”.</span>':'Înscrierile din formular intră singure, în cel mult două minute.'}</p>${[['nor','fără cameră'],['nog','fără grupă']].map(([k,t])=>{const n=all.filter(FI[k][1]).length;return n?`<button class="b" data-a="only" data-v="${k}">${nr(n,'om','oameni')} ${t}</button>`:''}).join('')}<button class="b" data-a="csum">Copiază rezumatul</button><button class="b" data-a="cgift">Copiază lista de cadouri</button></div>
  <div class="two"><div data-key="pk"><h2>Pachete</h2>${Object.keys(PK).map(k=>{const l=all.filter(p=>p.pk==k);return fold('pk'+k,`<span class="pk"><span class="l ${k}">${PL[k]}</span><strong>${PK[k][0]} <span class="s">${PS[k]}</span></strong><em>${l.length}</em><span class="bar"><i style="width:${l.length/mx*100}%"></i></span></span>`,`<p class="s">${PK[k][1]}. Vârsta medie ${ro(avg(l))}.</p>${names(l)}<button class="t" data-a="cpk" data-v="${k}">Copiază lista</button>`)}).join('')}</div>
  <div data-key="lam"><h2>De lămurit înainte de miercuri</h2>${vis.map(k=>`<div class="lam ${k.ok?'z':''}" data-key="l-${esc(k.id)}">${tick('tok',k.id,k.ok,'Rezolvat: '+k.t)}${fold('l'+k.id,`<span>${esc(k.t)}</span>`,`<p class="m">${esc(k.x)}</p>${pills(k.pids||[])}`)}</div>`).join('')||'<p class="m">Totul e lămurit.</p>'}
  ${lam.length>5?`<button class="t" data-a="x" data-v="lam">${isO('lam')?'Arată mai puține':`Vezi toate, ${rest.length} deschise`}</button>`:''}</div></div>
@@ -429,6 +429,7 @@ setInterval(()=>{if(loaded&&!document.hidden){hero();if(S.tab=='program')draw()}
    if(!s.metadata.fromCache)got[c]=1;
    if(need.every(k=>got[k])){clearTimeout(late);if(!loaded){loaded=true;S.open=S.open.slice(-40);draw()}}
    if(loaded)later()},()=>{clearTimeout(late);loaded?toast('Legătura s-a întrerupt. Reîncarcă pagina.'):fail('Nu pot citi datele acum. Reîncarcă pagina.')});
+ if(!ro_)db.collection('form').onSnapshot(s=>{FS=s.docs[0]?.data()||{};later()});
  if(!ro_)db.collection('log').orderBy('ts','desc').limit(40).onSnapshot(s=>{LG=s.docs.map(d=>({...d.data(),id:d.id}));later()});
 })();
 }

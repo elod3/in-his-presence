@@ -10,5 +10,9 @@ class_name = "Team"
 tag = "v1"
 new_sqlite_classes = ["Team"]
 
+[triggers]
+crons = ["* * * * *"]
+
+# FORM_CSV e tot secret: linkul de export CSV al tabelului cu răspunsuri.
 # EDIT_KEY și VIEW_KEY sunt secrete: `wrangler secret put <NUME>`.
 # Schimbi o cheie = toate linkurile vechi de felul ăla nu mai merg.
