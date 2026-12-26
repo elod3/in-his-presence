@@ -1,0 +1,14 @@
+name = "in-his-presence"
+main = "src/index.js"
+compatibility_date = "2026-08-01"
+
+[[durable_objects.bindings]]
+name = "TEAM"
+class_name = "Team"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Team"]
+
+# EDIT_KEY și VIEW_KEY sunt secrete: `wrangler secret put <NUME>`.
+# Schimbi o cheie = toate linkurile vechi de felul ăla nu mai merg.
